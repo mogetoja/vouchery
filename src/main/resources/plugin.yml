@@ -1,0 +1,24 @@
+name: Vouchery
+version: '1.0'
+main: pl.vouchery.Vouchery
+api-version: '1.17'
+description: Vouchery na rangi i dowolne komendy
+
+commands:
+  adodajvoucher:
+    description: Tworzy lub edytuje voucher
+    usage: /adodajvoucher <id>
+    permission: vouchery.admin
+  dajvoucher:
+    description: Daje voucher
+    usage: /dajvoucher <id> [gracz] [ilosc]
+    permission: vouchery.admin
+  usunvoucher:
+    description: Usuwa voucher
+    usage: /usunvoucher <id>
+    permission: vouchery.admin
+
+permissions:
+  vouchery.admin:
+    description: Zarzadzanie voucherami
+    default: op
