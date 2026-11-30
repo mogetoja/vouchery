@@ -27,3 +27,9 @@ Dane zapisują się w `plugins/Vouchery/vouchery.yml`.
     mvn package
 
 Gotowy plik będzie w `target/Vouchery-1.0.jar`.
+
+## Pobieranie
+
+[Pobierz vouchery.zip](https://github.com/mogetoja/vouchery/raw/main/vouchery.zip), rozpakuj i wrzuc `Vouchery-1.0.jar` do folderu `plugins`.
+
+Uwaga: ten jar zbudowano na atrapach API i nie byl testowany na serwerze.
