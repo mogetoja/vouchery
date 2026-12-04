@@ -80,15 +80,17 @@ public final class Vouchery extends JavaPlugin implements Listener, CommandExecu
     private File plik;
     private YamlConfiguration dane;
     private NamespacedKey klucz;
+    private NamespacedKey kluczKomendy;
 
     @Override
     public void onEnable() {
         klucz = new NamespacedKey(this, "voucher");
+        kluczKomendy = new NamespacedKey(this, "komendy");
         getDataFolder().mkdirs();
         plik = new File(getDataFolder(), "vouchery.yml");
         dane = YamlConfiguration.loadConfiguration(plik);
 
-        for (String nazwa : new String[]{"adodajvoucher", "dajvoucher", "usunvoucher"}) {
+        for (String nazwa : new String[]{"adodajvoucher", "dajvoucher", "usunvoucher", "customvoucher"}) {
             getCommand(nazwa).setExecutor(this);
             getCommand(nazwa).setTabCompleter(this);
         }
@@ -100,6 +102,10 @@ public final class Vouchery extends JavaPlugin implements Listener, CommandExecu
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String nazwa = command.getName().toLowerCase();
+        if (nazwa.equals("customvoucher")) {
+            customVoucher(sender, args);
+            return true;
+        }
         if (args.length < 1) {
             msg(sender, "&cUzycie: " + uzycie(nazwa));
             if (!nazwa.equals("adodajvoucher")) {
@@ -165,6 +171,76 @@ public final class Vouchery extends JavaPlugin implements Listener, CommandExecu
         }
         msg(sender, "&aDano " + ilosc + "x voucher " + id + " graczowi " + cel.getName());
         return true;
+    }
+
+    /** /customvoucher <ranga> <czas>: kopiuje voucher z reki i podmienia {ranga} oraz {czas}. */
+    private void customVoucher(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player)) {
+            msg(sender, "&cTej komendy mozna uzyc tylko w grze.");
+            return;
+        }
+        Player p = (Player) sender;
+        if (args.length != 2) {
+            msg(p, "&cUzycie: /customvoucher <ranga> <czas>  &7np. /customvoucher vip 30d");
+            return;
+        }
+        String ranga = args[0];
+        String czas = args[1];
+        if (!ranga.matches("[A-Za-z0-9_-]+")) {
+            msg(p, "&cRanga moze miec tylko litery bez polskich znakow, cyfry, _ i -");
+            return;
+        }
+        if (!czas.matches("\\d+[A-Za-z]+")) {
+            msg(p, "&cCzas podaj np. 30d, 12h, 2w.");
+            return;
+        }
+        ItemStack reka = p.getInventory().getItemInMainHand();
+        String id = null;
+        if (reka != null && reka.hasItemMeta()) {
+            id = reka.getItemMeta().getPersistentDataContainer().get(klucz, PersistentDataType.STRING);
+        }
+        if (id == null || !dane.contains(id)) {
+            msg(p, "&cTrzymaj w rece voucher, ktory ma byc wzorem.");
+            return;
+        }
+        List<String> komendy = new ArrayList<>();
+        boolean maZnacznik = false;
+        for (String k : dane.getStringList(id + ".komendy")) {
+            if (k.contains("<ranga>") || k.contains("<czas>")) {
+                maZnacznik = true;
+            }
+            komendy.add(k.replace("<ranga>", ranga).replace("<czas>", czas));
+        }
+        if (komendy.isEmpty()) {
+            msg(p, "&cTen voucher nie ma komend.");
+            return;
+        }
+        ItemStack nowy = reka.clone();
+        nowy.setAmount(1);
+        ItemMeta meta = nowy.getItemMeta();
+        if (meta.hasDisplayName()) {
+            meta.setDisplayName(podmien(meta.getDisplayName(), ranga, czas));
+        }
+        if (meta.getLore() != null) {
+            List<String> lore = new ArrayList<>();
+            for (String l : meta.getLore()) {
+                lore.add(podmien(l, ranga, czas));
+            }
+            meta.setLore(lore);
+        }
+        meta.getPersistentDataContainer().set(kluczKomendy, PersistentDataType.STRING, String.join("\n", komendy));
+        nowy.setItemMeta(meta);
+        daj(p, nowy);
+        msg(p, "&aDostales voucher: ranga &f" + ranga + "&a na &f" + czas);
+        if (!maZnacznik) {
+            msg(p, "&eUwaga: komendy wzoru nie maja <ranga> ani <czas>, wiec nic sie nie zmienia. "
+                    + "Edytuj wzor w /adodajvoucher " + id + ", np. lp user <gracz> parent addtemp <ranga> <czas>");
+        }
+    }
+
+    /** Wstawia ranga/czas w miejsce {ranga} i {czas}; kolor bierze z tekstu wokol znacznika. */
+    private static String podmien(String tekst, String ranga, String czas) {
+        return tekst.replace("{ranga}", ranga.toUpperCase()).replace("{czas}", czas);
     }
 
     @Override
@@ -371,7 +447,8 @@ public final class Vouchery extends JavaPlugin implements Listener, CommandExecu
         }
         e.setCancelled(true);
         Player p = e.getPlayer();
-        List<String> komendy = dane.getStringList(id + ".komendy");
+        String wlasne = item.getItemMeta().getPersistentDataContainer().get(kluczKomendy, PersistentDataType.STRING);
+        List<String> komendy = wlasne != null ? Arrays.asList(wlasne.split("\n")) : dane.getStringList(id + ".komendy");
         if (komendy.isEmpty()) {
             msg(p, "&cTen voucher jest juz nieaktywny.");
             return;

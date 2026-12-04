@@ -1,5 +1,5 @@
 name: Vouchery
-version: '1.0'
+version: '1.1'
 main: pl.vouchery.Vouchery
 api-version: '1.17'
 description: Vouchery na rangi i dowolne komendy
@@ -12,6 +12,10 @@ commands:
   dajvoucher:
     description: Daje voucher
     usage: /dajvoucher <id> [gracz] [ilosc]
+    permission: vouchery.admin
+  customvoucher:
+    description: Daje voucher na dowolna range i czas na podstawie wzoru z reki
+    usage: /customvoucher <ranga> <czas>
     permission: vouchery.admin
   usunvoucher:
     description: Usuwa voucher
